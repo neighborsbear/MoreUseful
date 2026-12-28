@@ -287,7 +287,9 @@ public final class FeatureTests {
     @GameTest(template = EMPTY)
     public static void spyglass(GameTestHelper helper) {
         FeatureTests f = new FeatureTests(helper);
-        BlockPos seen = f.player.blockPosition().offset(3, 0, 3);
+        // The very corner of a map, where it is easy to be off by one.
+        BlockPos seen = new BlockPos(Math.floorDiv(f.player.getBlockX(), 128) * 128 + 64, f.player.getBlockY(), Math.floorDiv(f.player.getBlockZ(), 128) * 128 + 64);
+        f.player.moveTo(seen.getX() + 5, seen.getY(), seen.getZ() + 5);
         ItemStack map = MapItem.create(f.level, seen.getX(), seen.getZ(), (byte) 0, true, false);
         f.player.getInventory().setItem(20, map);
         Maps.mark(f.player, seen);

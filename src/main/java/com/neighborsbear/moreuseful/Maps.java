@@ -77,7 +77,9 @@ public final class Maps {
             MapItemSavedData data = stack.is(Items.FILLED_MAP) ? MapItem.getSavedData(stack, player.level()) : null;
             if (data == null || data.dimension != player.level().dimension()) continue;
             int half = 64 << data.scale;
-            if (Math.abs(pos.getX() - data.centerX) < half && Math.abs(pos.getZ() - data.centerZ) < half) return stack;
+            int x = pos.getX() - data.centerX, z = pos.getZ() - data.centerZ;
+            // The first row and column belong to this map, the ones after the last to the next.
+            if (x >= -half && x < half && z >= -half && z < half) return stack;
         }
         return null;
     }
