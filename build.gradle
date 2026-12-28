@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = "${minecraft_version}-${mod_version}"
+group = 'com.neighborsbear.moreuseful'
+base { archivesName = 'moreuseful' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// Mods to run alongside, with -Ppack. Nothing of them is needed or built in.
+configurations { localRuntime; runtimeClasspath.extendsFrom localRuntime }
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    if (project.hasProperty('pack')) file('run-pack.txt').readLines().findAll { it && !it.startsWith('#') }.each { localRuntime it }
+}
+
+sourceSets {
+    // Tests that run in the game. They are not part of the jar.
+    gametest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = neo_version
+    addModdingDependenciesTo(sourceSets.gametest)
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        gameTestServer { type = 'gameTestServer'; systemProperty 'neoforge.enabledGameTestNamespaces', mod_id; gameDirectory = file('run-test') }
+        tour { client(); systemProperty 'moreuseful.tour', 'true'; systemProperty 'moreuseful.logo', project.hasProperty('logo').toString(); gameDirectory = file(project.hasProperty('pack') ? 'run-pack' : 'run-tour'); programArguments.addAll '--width', '1280', '--height', '720' }
+    }
+    mods { "${mod_id}" { sourceSet sourceSets.main; sourceSet sourceSets.gametest } }
+}
+
+processResources {
+    def props = [mod_version: mod_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+jar { from('LICENSE') { rename { 'LICENSE_moreuseful' } } }

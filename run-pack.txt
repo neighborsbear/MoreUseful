@@ -1,0 +1,6 @@
+# Mods that are tried together with this one: gradlew runGameTestServer -Ppack
+maven.modrinth:moonlight:KHSPaB1X
+maven.modrinth:supplementaries:J8GtmkEY
+maven.modrinth:small-ships:2iLK0Wz6
+maven.modrinth:farmers-delight:XTVZDOol
+maven.modrinth:map-atlases-forge:ecuMnNO4

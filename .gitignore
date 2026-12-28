@@ -1,0 +1,16 @@
+/build/
+.gradle/
+run/
+runs/
+.idea/
+*.iml
+/out/
+/bin/
+
+run-tour/
+run-showcase/
+run-remote/
+run-duo-*/
+run-test/
+run-tour/
+run-pack/
