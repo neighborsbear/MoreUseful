@@ -35,7 +35,7 @@ neoForge {
         client { client() }
         server { server(); programArgument '--nogui' }
         gameTestServer { type = 'gameTestServer'; systemProperty 'neoforge.enabledGameTestNamespaces', mod_id; gameDirectory = file('run-test') }
-        tour { client(); systemProperty 'moreuseful.tour', 'true'; systemProperty 'moreuseful.logo', project.hasProperty('logo').toString(); gameDirectory = file(project.hasProperty('pack') ? 'run-pack' : 'run-tour'); programArguments.addAll '--width', '1280', '--height', '720' }
+        tour { client(); systemProperty 'moreuseful.tour', 'true'; gameDirectory = file(project.hasProperty('pack') ? 'run-pack' : 'run-tour'); programArguments.addAll '--width', '1280', '--height', '720' }
     }
     mods { "${mod_id}" { sourceSet sourceSets.main; sourceSet sourceSets.gametest } }
 }

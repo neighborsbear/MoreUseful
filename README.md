@@ -62,7 +62,8 @@ A mod that gives vanilla items the uses you would expect them to have. No new it
 
 - `./gradlew build`: jar를 만듭니다.
 - `./gradlew runGameTestServer`: 모든 기능을 게임 안에서 시험합니다.
-- `./gradlew runTour`: 게임을 띄워 실제 입력으로 기능을 쓰고 화면을 `run-tour/screenshots`에 남깁니다. `-Plogo`는 로고에 쓰는 장면만 찍습니다.
+- `./gradlew runTour`: 게임을 띄워 실제 입력으로 기능을 쓰고 화면을 `run-tour/screenshots`에 남깁니다.
 - 앞의 둘에 `-Ppack`을 붙이면 `run-pack.txt`의 모드와 함께 켭니다.
+- `python3 tools/make_logo.py <텍스처 폴더>`: 로고를 그립니다.
 
 MIT 라이선스입니다.

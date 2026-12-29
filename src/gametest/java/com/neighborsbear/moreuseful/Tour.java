@@ -76,10 +76,7 @@ public final class Tour {
         if (game.level == null || game.player == null || game.getSingleplayerServer() == null) return;
         if (!planned) {
             planned = true;
-            if (Boolean.getBoolean("moreuseful.logo")) {
-                add(40, () -> server((level, player) -> level.setDayTime(3000)));
-                logo(game);
-            } else plan(game);
+            plan(game);
             wait = 40;
         }
         if (--wait > 0) return;
@@ -298,72 +295,6 @@ public final class Tour {
         add(20, () -> game.setScreen(new net.neoforged.neoforge.client.gui.ConfigurationScreen(net.neoforged.fml.ModList.get().getModContainerById(MoreUseful.ID).get(), null)));
         shoot("config");
         add(5, () -> game.setScreen(null));
-        logo(game);
-    }
-
-    /** The scenes for the logo: a vanilla item put to a new use, seen from beside the player. */
-    private static void logo(Minecraft game) {
-        BlockPos at = STAGE.offset(-40, 0, 0);
-        add(30, () -> server((level, player) -> {
-            for (int x = -12; x <= 12; x++) for (int y = 0; y < 9; y++) {
-                level.setBlockAndUpdate(at.offset(x, y, 8), ((x * 7 + y * 5) % 11 == 0 ? Blocks.CRACKED_STONE_BRICKS : (x * 3 + y * 7) % 8 == 0 ? Blocks.MOSSY_STONE_BRICKS : Blocks.STONE_BRICKS).defaultBlockState());
-            }
-            for (int[] torch : new int[][] {{4, 2}, {4, 4}, {1, 4}, {-2, 4}}) {
-                level.setBlockAndUpdate(at.offset(torch[0], torch[1], 7), Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, Direction.NORTH));
-            }
-            level.setDayTime(18000);
-            ItemStack crossbow = new ItemStack(Items.CROSSBOW);
-            crossbow.set(DataComponents.CHARGED_PROJECTILES, net.minecraft.world.item.component.ChargedProjectiles.of(new ItemStack(Items.ARROW)));
-            player.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
-            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
-            player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -6, -8);
-            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, at.getX() + 0.9, at.getY() + 2.1, at.getZ() + 4.2, new ItemStack(Items.ARROW), null);
-            arrow.setNoGravity(true);
-            arrow.setYRot(6);
-            arrow.setXRot(8);
-            arrow.igniteForSeconds(1000);
-            level.addFreshEntity(arrow);
-        }));
-        gui(true);
-        camera(game, at.getX() - 1.6, at.getY() + 0.5, at.getZ() - 2.0, -22, 4, -6);
-        add(60, () -> game.getToasts().clear());
-        shoot("logo-torch");
-
-        add(10, () -> server((level, player) -> {
-            level.setDayTime(2000);
-            level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Arrow.class, player.getBoundingBox().inflate(20)).forEach(net.minecraft.world.entity.Entity::discard);
-            BlockPos far = at.offset(0, 0, -30);
-            for (int z = -9; z <= 14; z++) for (int y = 0; y < 5; y++) {
-                level.setBlockAndUpdate(far.offset(8, y, z), y < 2 ? Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true) : Blocks.AIR.defaultBlockState());
-            }
-            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.LEAD));
-            player.teleportTo(level, far.getX() + 0.5, far.getY(), far.getZ() + 0.5, 0, 5);
-            var cow = EntityType.COW.create(level);
-            cow.moveTo(far.getX() + 0.5, far.getY(), far.getZ() + 4.6, 150, 0);
-            cow.setYHeadRot(160);
-            cow.setYBodyRot(150);
-            cow.setNoAi(true);
-            level.addFreshEntity(cow);
-            cow.setLeashedTo(player, true);
-        }));
-        camera(game, at.getX() - 3.9, at.getY(), at.getZ() - 30 + 2.75, -90, 8, 0);
-        add(60, () -> game.getToasts().clear());
-        shoot("logo-lead");
-        add(2, () -> game.setCameraEntity(game.player));
-        gui(false);
-    }
-
-    /** Looks from somewhere else, so that the player is in the picture, turned the given way. */
-    private static void camera(Minecraft game, double x, double y, double z, float yaw, float pitch, float turned) {
-        add(20, () -> {
-            var eye = new net.minecraft.world.entity.decoration.ArmorStand(game.level, x, y, z);
-            eye.moveTo(x, y, z, yaw, pitch);
-            eye.setYHeadRot(yaw);
-            eye.yHeadRotO = yaw;
-            game.setCameraEntity(eye);
-            game.player.setYBodyRot(turned);
-            game.player.yBodyRotO = turned;
-        });
     }
 
     private static Boat boat(ServerLevel level, int x, int z, Boat.Type type) {
