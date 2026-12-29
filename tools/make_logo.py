@@ -79,7 +79,8 @@ def in_plane(p):
 
 corners = np.array([in_plane((x + i, y + j, z + k)) for x, y, z in bow for i in (0, 1) for j in (0, 1) for k in (0, 1)]) @ view.T
 middle = (corners.min(0) + corners.max(0)) / 2
-scene = Scene(view, SIZE, (W / 2 - middle[0] * SIZE, W / 2 + middle[1] * SIZE))
+# A little to the left of it: the torch weighs on the right, and this is what looks like the middle.
+scene = Scene(view, SIZE, (W * 0.45 - middle[0] * SIZE, W / 2 + middle[1] * SIZE))
 scene.voxels(bow, in_plane)
 
 # The torch where the arrow would be, along the stock.
