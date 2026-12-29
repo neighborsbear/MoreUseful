@@ -1,6 +1,6 @@
 """The logo: a crossbow loaded with a torch, built out of the game's own pixels, and "+ USEFUL": the plus is the "more".
 
-python3 tools/make_logo.py <folder with crossbow_standby.png, torch.png and flame.png from the game> [big.png]
+python3 tools/make_logo.py <folder with crossbow_standby.png, torch.png, flame.png and ascii.png from the game> [big.png]
 """
 import sys
 import numpy as np
@@ -67,7 +67,7 @@ def pixels(name):
 
 
 view = turn('x', 16) @ turn('y', -24) @ turn('z', -6)
-scene = Scene(view, 66, (W * 0.475, W * 0.40))
+scene = Scene(view, 82, (W * 0.46, W * 0.5375))
 
 # The crossbow, mirrored, so that it aims up to the right.
 bow = {(15 - x, 15 - y, 0): c for (x, y), c in pixels('crossbow_standby').items()}
@@ -96,7 +96,7 @@ scene.voxels(flame, lambda p: along * (start + 10 * size - 0.6 + p[1] * 0.8) + a
 
 # Behind it all: evening blue, warm around the flame.
 ys, xs = np.mgrid[0:W, 0:W] / W
-t = np.clip(np.hypot(xs - 0.5, ys - 0.4) / 0.75, 0, 1)[..., None]
+t = np.clip(np.hypot(xs - 0.5, ys - 0.5) / 0.75, 0, 1)[..., None]
 sky = np.array([96, 178, 232]) * (1 - t) + np.array([38, 88, 158]) * t
 tip = view @ (along * (start + 13 * size) + up * 2) * scene.scale
 glow = np.exp(-((xs * W - scene.centre[0] - tip[0]) ** 2 + (ys * W - scene.centre[1] + tip[1]) ** 2) / (2 * 260 ** 2))[..., None] * 0.85
@@ -112,30 +112,31 @@ def put(image, solid, blur=26, drop=(-14, 30)):
 
 put(*scene.image())
 
-# The name, in blocks like the rest, with the light from above.
-LETTERS = {'U': '#..# #..# #..# #..# ####', 'S': '#### #... #### ...# ####', 'E': '#### #... ###. #... ####', 'F': '#### #... ###. #... #...', 'L': '#... #... #... #... ####'}
-name = Scene(turn('x', 14), 40, (W * 0.5, W * 0.845))
-TALL, PLUS = 1.6, 6.6
+# The name in the game's own letters, with the light from above.
+sheet = np.array(Image.open(f'{TEXTURES}/ascii.png').convert('RGBA'))[..., 3] > 0
 
 
-def shaded(gold, height):
-    top, bottom = ((255, 226, 92), (240, 146, 34)) if gold else ((255, 255, 255), (190, 206, 226))
+def letter(char):
+    row, column = ord(char) // 16 * 8, ord(char) % 16 * 8
+    dots = sheet[row:row + 7, column:column + 8]
+    return dots[:, :np.nonzero(dots.any(0))[0].max() + 1]
+
+
+def shaded(char, height):
+    top, bottom = ((255, 232, 96), (246, 150, 30)) if char == '+' else ((255, 255, 255), (196, 210, 228))
     return tuple(int(b + (t - b) * height) for t, b in zip(top, bottom))
 
 
-width = PLUS + 1.1 + 6 * 4 + 5 * 0.8
-left = -width / 2
-cells = {(x, y, 0): shaded(True, y / 5) for x in range(6) for y in range(6) if x in (2, 3) or y in (2, 3)}
-name.voxels(cells, lambda p: (left + p[0] * PLUS / 6, (p[1] - 3) * PLUS / 6, (p[2] - 0.5) * 1.8))
-left += PLUS + 1.1
-for letter in 'USEFUL':
-    rows = LETTERS[letter].split()
-    cells = {(x, 4 - y, 0): shaded(False, (4 - y) / 4) for y in range(5) for x in range(4) if rows[y][x] == '#'}
-    name.voxels(cells, lambda p: (left + p[0], (p[1] - 2.5) * TALL, (p[2] - 0.5) * 1.8))
-    left += 4.8
+NAME = '+USEFUL'
+name = Scene(turn('x', 14), 35, (W * 0.5, W * 0.85))
+left = -(sum(letter(char).shape[1] + 1 for char in NAME) - 1) / 2
+for char in NAME:
+    dots = letter(char)
+    cells = {(x, 6 - y, 0): shaded(char, (6 - y) / 6) for y, x in zip(*np.nonzero(dots))}
+    name.voxels(cells, lambda p: (left + p[0], p[1] - 3.5, (p[2] - 0.5) * 1.8))
+    left += dots.shape[1] + 1
 image, solid = name.image()
-rim = solid.filter(ImageFilter.MaxFilter(25))
-put(Image.new('RGB', (W, W), (22, 34, 66)), rim, 16, (0, 16))
+put(Image.new('RGB', (W, W), (22, 34, 66)), solid.filter(ImageFilter.MaxFilter(25)), 16, (0, 16))
 img.paste(image, (0, 0), solid)
 
 img.resize((400, 400), Image.LANCZOS).save('src/main/resources/logo.png')
