@@ -67,11 +67,20 @@ def pixels(name):
 
 
 view = turn('x', 16) @ turn('y', -24) @ turn('z', -6)
-scene = Scene(view, 82, (W * 0.46, W * 0.5375))
+SIZE = 70
 
-# The crossbow, mirrored, so that it aims up to the right.
+# The crossbow, mirrored, so that it aims up to the right. It is what sits in the middle, whatever sticks out of it.
 bow = {(15 - x, 15 - y, 0): c for (x, y), c in pixels('crossbow_standby').items()}
-scene.voxels(bow, lambda p: (p[0] - 8, p[1] - 8, (p[2] - 0.5) * 1.5))
+
+
+def in_plane(p):
+    return p[0] - 8, p[1] - 8, (p[2] - 0.5) * 1.5
+
+
+corners = np.array([in_plane((x + i, y + j, z + k)) for x, y, z in bow for i in (0, 1) for j in (0, 1) for k in (0, 1)]) @ view.T
+middle = (corners.min(0) + corners.max(0)) / 2
+scene = Scene(view, SIZE, (W / 2 - middle[0] * SIZE, W / 2 + middle[1] * SIZE))
+scene.voxels(bow, in_plane)
 
 # The torch where the arrow would be, along the stock.
 along, across = np.array([1, 1, 0]) / 2 ** 0.5, np.array([-1, 1, 0]) / 2 ** 0.5
