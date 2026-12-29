@@ -1,28 +1,48 @@
-"""Puts the name on the picture that `gradlew runTour -Plogo` takes. python3 tools/make_logo.py <Anton.ttf> [big.png]"""
+"""Puts two item icons and the name on the pictures that `gradlew runTour -Plogo` takes.
+
+python3 tools/make_logo.py <Anton.ttf> <folder with lead.png, torch.png, crossbow_standby.png from the game> <lead|torch> <big.png>
+"""
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+FONT, TEXTURES, SCENE, BIG = sys.argv[1:5]
 W = 1440
-shot = Image.open('run-tour/screenshots/logo.png').convert('RGB')
-# Twice the size, every pixel sharp.
-img = shot.crop((280, 0, 1000, 720)).resize((W, W), Image.NEAREST)
+CROP = {'lead': (280, 0, 1000, 720), 'torch': (330, 120, 930, 720)}[SCENE]
+img = Image.open(f'run-tour/screenshots/logo-{SCENE}.png').convert('RGB').crop(CROP).resize((W, W), Image.NEAREST)
 
 
-def line(text, width, bottom, color):
-    size = 10
-    while ImageFont.truetype(sys.argv[1], size + 4).getbbox(text)[2] < width:
-        size += 4
-    font = ImageFont.truetype(sys.argv[1], size)
-    x0, y0, x1, y1 = font.getbbox(text)
-    at = ((W - (x1 - x0)) / 2 - x0, bottom - y1)
+def paste(mask, layer):
+    """With a soft shadow, to stand out from the scene."""
     shade = Image.new('L', (W, W), 0)
-    ImageDraw.Draw(shade).text((at[0], at[1] + 12), text, font=font, fill=235, stroke_width=14, stroke_fill=235)
-    img.paste((30, 18, 10), (0, 0), shade.filter(ImageFilter.GaussianBlur(12)))
-    ImageDraw.Draw(img).text(at, text, font=font, fill=color)
+    shade.paste(mask, (0, 10))
+    shade = shade.filter(ImageFilter.MaxFilter(21)).filter(ImageFilter.GaussianBlur(10)).point(lambda v: v * 9 // 10)
+    img.paste((24, 16, 10), (0, 0), shade)
+    img.paste(layer, (0, 0), mask)
 
 
-line('MORE', 500, 290, (255, 205, 60))
-line('USEFUL', 1180, 1400, (242, 242, 242))
+def text(words, width, middle, bottom, color):
+    size = 10
+    while ImageFont.truetype(FONT, size + 4).getbbox(words)[2] < width:
+        size += 4
+    font = ImageFont.truetype(FONT, size)
+    x0, y0, x1, y1 = font.getbbox(words)
+    mask = Image.new('L', (W, W), 0)
+    ImageDraw.Draw(mask).text((middle - (x0 + x1) / 2, bottom - y1), words, font=font, fill=255)
+    paste(mask, Image.new('RGB', (W, W), color))
+
+
+def icon(name, scale, middle, top):
+    item = Image.open(f'{TEXTURES}/{name}.png').convert('RGBA')
+    item = item.crop(item.getbbox())
+    item = item.resize((item.width * scale, item.height * scale), Image.NEAREST)
+    layer = Image.new('RGBA', (W, W))
+    layer.paste(item, (middle - item.width // 2, top - item.height // 2))
+    paste(layer.getchannel('A'), layer.convert('RGB'))
+
+
+icon(SCENE, 22 if SCENE == 'lead' else 30, 430, 250)
+text('+', 150, 720, 330, (255, 255, 255))
+icon('crossbow_standby', 22, 1010, 250)
+text('MORE USEFUL', 1330, 720, 1390, (255, 205, 60))
 img.resize((400, 400), Image.LANCZOS).save('src/main/resources/logo.png')
-if len(sys.argv) > 2:
-    img.resize((720, 720), Image.LANCZOS).save(sys.argv[2])
+img.resize((720, 720), Image.LANCZOS).save(BIG)
